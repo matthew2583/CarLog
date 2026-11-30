@@ -10,7 +10,8 @@
 set -euo pipefail
 
 ENVOY_GATEWAY_VERSION="${ENVOY_GATEWAY_VERSION:-v1.10.0}"
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd "${SCRIPTS_DIR}/.." && pwd)"
 ROOT="$(cd "${HERE}/.." && pwd)"
 
 log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }

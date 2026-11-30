@@ -31,7 +31,7 @@
 cd deploy
 
 # 1. Поднять окружение: minikube + Envoy Gateway + Prometheus/Grafana + CarLog (v1)
-./setup.sh
+./scripts/setup.sh
 
 # 2. В отдельном терминале — генератор трафика через Envoy-прокси
 ./traffic.sh
@@ -147,6 +147,8 @@ kubectl rollout status deploy/backend-v2 -n carlog
 # 90% v1 / 10% v2
 kubectl apply -f strategies/canary/httproute-90-10.yaml
 # смотрим traffic.sh и график: v2 ~10%
+# или отправляем 200 запросов и считаем распределение по версиям:
+./check-traffic.sh 200
 
 # 50 / 50
 kubectl apply -f strategies/canary/httproute-50-50.yaml
@@ -219,10 +221,13 @@ kubectl logs -n carlog -l app=backend-v2 --tail=20
 ## Структура
 
 ```text
-setup.sh            minikube + Envoy Gateway + kube-prometheus-stack + CarLog (Helm) + маршруты
+scripts/
+  setup.sh          minikube + Envoy Gateway + kube-prometheus-stack + CarLog (Helm) + маршруты
+  rolling.sh, blue-green.sh, canary.sh, ab.sh, shadow.sh   сценарии стратегий
 teardown.sh         разобрать всё (./teardown.sh --minikube — ещё и удалить minikube)
 reset.sh            сбросить приложение между стратегиями (Gateway/мониторинг целы)
 traffic.sh          генератор трафика через Envoy-прокси + port-forward
+check-traffic.sh    отправка N запросов (по умолчанию 200) и подсчёт долей v1/v2
 00-namespace.yaml   namespace carlog
 01-gateway.yaml     GatewayClass `eg` + Gateway `eg` (HTTP :80)
 02-carlog-routes.yaml  постоянные маршруты: /api/auth -> auth-service, / -> frontend

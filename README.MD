@@ -25,7 +25,7 @@ CarLog - приложение для учёта расходов на автом
 Приложение работает в нескольких репликах (backend - 4, auth-service и frontend - 2) за Envoy Gateway (Gateway API). Манифесты приложения - Helm-чарт [helm/carlog](helm/carlog), Gateway и маршруты - в [deploy](deploy). Одной командой из корня проекта (нужны `minikube`, `kubectl`, `helm`, Docker):
 
 ```sh
-./deploy/setup.sh
+./deploy/scripts/setup.sh
 ```
 
 Скрипт запускает Minikube, ставит Envoy Gateway и kube-prometheus-stack (Prometheus и Grafana для дашборда стратегий), собирает образы, применяет Gateway, маршруты и чарт. После установки проверьте поды:
@@ -46,9 +46,11 @@ kubectl get pods -n carlog
 curl -s localhost:8888/api/version   # {"version":"v1.0.0","pod":"backend-..."}
 ```
 
-## Стратегии деплоя
+## Стратегии деплоя и распределение трафика (Gateway API)
 
 Пошаговые сценарии Rolling, Blue/Green, Canary, A/B и Shadow (команды, откат, запись логов) описаны в [deploy/README.md](deploy/README.md). Манифесты - в [deploy](deploy): Gateway и постоянные маршруты, вторая версия `backend-v2` и HTTPRoute каждой стратегии. Одна стратегия за раз: между ними выполняйте `./deploy/reset.sh`. Логи стратегий сохраняйте в `deploy/logs`.
+
+Для проверки распределения трафика 90/10 через Gateway API используй `./deploy/scripts/traffic-split.sh 200` (или отдельно `./deploy/check-traffic.sh 200`).
 
 ## Логи в VictoriaLogs
 

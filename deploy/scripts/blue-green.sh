@@ -1,6 +1,9 @@
 #!/usr/bin/bash
 set -e
 
+DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$DEPLOY_DIR"
+
 mkdir -p logs
 LOG="logs/blue-green.log"
 
