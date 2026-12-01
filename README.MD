@@ -16,7 +16,7 @@ CarLog - приложение для учёта расходов на автом
 | Зависимости | Poetry |
 | Контейнеризация | Docker, Docker Compose |
 | Логи | Vector, VictoriaLogs |
-| Метрики | prometheus-client, prometheus-fastapi-instrumentator, postgres-exporter, VictoriaMetrics, vmagent |
+| Метрики | prometheus-client, prometheus-fastapi-instrumentator, postgres-exporter, VictoriaMetrics, vmagent, Grafana |
 
 ## Запуск приложения в Minikube
 
@@ -153,14 +153,27 @@ helm upgrade carlog ./helm/carlog --namespace carlog --set getMethodFailRate=0 -
 
 ## Grafana
 
-Grafana разворачивается в namespace `monitoring` из официального Helm-чарта.
-Установите чарт:
+Grafana разворачивается в namespace `monitoring` из официального Helm-чарта с настройками из [helm/grafana/values.yml](helm/grafana/values.yml).
+
+Что задано в [helm/grafana/values.yml](helm/grafana/values.yml):
+- учётные данные администратора (`adminUser` / `adminPassword`: `admin` / `admin`) и `ClusterIP`-сервис на порту `80`;
+- лимиты ресурсов (`50m`/`128Mi` requests, `200m`/`256Mi` limits) и отключённый PVC (`persistence.enabled: false`);
+- провижининг источника данных `VictoriaMetrics` (`uid: victoriametrics`, тип `prometheus`, URL `http://vm-single-victoria-metrics-single-server.monitoring.svc:8428`, установлен по умолчанию);
+- sidecar-провижининг дашбордов (`sidecar.dashboards.enabled: true`): подхватывает ConfigMap в namespace `monitoring` с меткой `grafana_dashboard: "1"`, чтобы дашборд сохранялся при перезапуске пода даже без PVC.
+
+Создайте namespace (если ещё не создан при установке VictoriaMetrics), загрузите дашборд [grafana-dashboard.json](grafana-dashboard.json) в ConfigMap и установите чарт:
 
 ```sh
+kubectl apply -f helm/victoria-metrics/namespace.yml
+kubectl -n monitoring create configmap carlog-dashboard \
+  --from-file=carlog-app.json=grafana-dashboard.json \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n monitoring label configmap carlog-dashboard grafana_dashboard=1 --overwrite
 helm repo add grafana https://grafana.github.io/helm-charts
 helm repo update
 helm upgrade --install grafana grafana/grafana \
   --namespace monitoring \
+  --create-namespace \
   -f helm/grafana/values.yml
 ```
 
@@ -172,7 +185,7 @@ kubectl port-forward -n monitoring svc/grafana 3000:80
 
 Логин: `admin`, пароль: `admin`.
 
-Дашборд с метриками CarLog находится в [grafana-dashboard.json](grafana-dashboard.json) - импортируйте его через меню **Dashboards -> Import**.
+Дашборд приложения `CarLog App Overview` ([grafana-dashboard.json](grafana-dashboard.json)) подгрузится автоматически через ConfigMap `carlog-dashboard` (при необходимости его также можно импортировать вручную через **Dashboards -> Import**). Все запросы дашборда ограничены селекторами `namespace="carlog"` и меткой `app` (`backend`, `auth-service`, `db`, `prober`). Для мониторинга PostgreSQL дополнительно импортируйте через **Dashboards -> Import** готовый дашборд **PostgreSQL Database** (ID `9628` с grafana.com), выбрав datasource `VictoriaMetrics`.
 
 
 ### Какие метрики есть

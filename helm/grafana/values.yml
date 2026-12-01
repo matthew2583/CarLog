@@ -27,3 +27,17 @@ datasources:
         url: http://vm-single-victoria-metrics-single-server.monitoring.svc:8428
         isDefault: true
         editable: true
+
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    folder: /tmp/dashboards
+    provider:
+      name: sidecarProvider
+      orgid: 1
+      folder: ""
+      type: file
+      disableDelete: false
+      allowUiUpdates: true

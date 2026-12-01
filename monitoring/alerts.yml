@@ -3,7 +3,7 @@ groups:
     interval: 30s
     rules:
       - alert: CarLogProbeFailed
-        expr: carlog_probe_success{probe="get_method"} == 0
+        expr: carlog_probe_success{namespace="carlog", probe="get_method"} == 0
         for: 2m
         labels:
           severity: critical
@@ -12,7 +12,7 @@ groups:
           description: "Проба /api/get_method завершается ошибкой не менее 2 минут"
 
       - alert: CarLogSlowResponses
-        expr: avg_over_time(carlog_probe_duration_seconds{probe="get_method"}[5m]) > 1
+        expr: avg_over_time(carlog_probe_duration_seconds{namespace="carlog", probe="get_method"}[5m]) > 1
         for: 3m
         labels:
           severity: warning
@@ -21,7 +21,7 @@ groups:
           description: "Среднее время ответа /api/get_method за 5 минут выше 1 секунды"
 
       - alert: CarLogRejectedOperations
-        expr: sum(rate(carlog_rejected_total[5m])) > 1
+        expr: sum(rate(carlog_rejected_total{namespace="carlog"}[5m])) > 1
         for: 5m
         labels:
           severity: warning
@@ -33,7 +33,7 @@ groups:
     interval: 30s
     rules:
       - alert: CarLogMemoryHigh
-        expr: process_resident_memory_bytes > 200 * 1024 * 1024
+        expr: process_resident_memory_bytes{namespace="carlog"} > 200 * 1024 * 1024
         for: 5m
         labels:
           severity: warning
@@ -42,10 +42,25 @@ groups:
           description: "Процесс {{ $labels.instance }} использует больше 200 MiB памяти"
 
       - alert: CarLogCpuHigh
-        expr: rate(process_cpu_seconds_total[5m]) > 0.8
-        for: 5m
+        expr: |
+          (
+            sum by (namespace, pod, container) (
+              rate(container_cpu_usage_seconds_total{namespace="carlog", container!="", container!="POD"}[2m])
+            )
+            /
+            (
+              sum by (namespace, pod, container) (
+                container_spec_cpu_quota{namespace="carlog", container!="", container!="POD"} > 0
+              )
+              /
+              sum by (namespace, pod, container) (
+                container_spec_cpu_period{namespace="carlog", container!="", container!="POD"} > 0
+              )
+            )
+          ) > 0.8
+        for: 2m
         labels:
           severity: warning
         annotations:
-          summary: "Python-процесс CarLog загрузил CPU"
-          description: "Процесс {{ $labels.instance }} использует более 80% одного CPU"
+          summary: "Контейнер CarLog приближается к лимиту CPU"
+          description: "Контейнер {{ $labels.container }} в поде {{ $labels.pod }} использует более 80% выделенного CPU-лимита (риск троттлинга)"

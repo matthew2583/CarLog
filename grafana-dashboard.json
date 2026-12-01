@@ -26,7 +26,7 @@
       "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "carlog_probe_success{probe=\"get_method\"}" }
+        { "refId": "A", "expr": "min(carlog_probe_success{namespace=\"carlog\",app=\"prober\",probe=\"get_method\"})" }
       ],
       "fieldConfig": {
         "defaults": {
@@ -62,7 +62,7 @@
       "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "pg_up" }
+        { "refId": "A", "expr": "min(pg_up{namespace=\"carlog\",app=\"db\"})" }
       ],
       "fieldConfig": {
         "defaults": {
@@ -91,7 +91,7 @@
       "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "sum(rate(http_requests_total[1m]))" }
+        { "refId": "A", "expr": "sum(rate(http_requests_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[1m]))" }
       ],
       "fieldConfig": {
         "defaults": { "unit": "reqps" },
@@ -112,7 +112,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{status=~\"5..|5xx\"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 0.0001)"
+          "expr": "(sum(rate(http_requests_total{namespace=\"carlog\",app=~\"backend|auth-service\",status=~\"5..|5xx\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m])), 0.0001)"
         }
       ],
       "fieldConfig": {
@@ -144,7 +144,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket[5m])))"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m])))"
         }
       ],
       "fieldConfig": {
@@ -164,7 +164,7 @@
       "gridPos": { "x": 0, "y": 5, "w": 8, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "sum by (handler) (rate(http_requests_total[1m]))", "legendFormat": "{{handler}}" }
+        { "refId": "A", "expr": "sum by (handler) (rate(http_requests_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[1m]))", "legendFormat": "{{handler}}" }
       ],
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
@@ -176,7 +176,7 @@
       "gridPos": { "x": 8, "y": 5, "w": 8, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "sum by (status) (rate(http_requests_total[1m]))", "legendFormat": "{{status}}" }
+        { "refId": "A", "expr": "sum by (status) (rate(http_requests_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[1m]))", "legendFormat": "{{status}}" }
       ],
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
@@ -190,17 +190,17 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_highr_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m])))",
           "legendFormat": "p50"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m])))",
           "legendFormat": "p95"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_highr_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m])))",
           "legendFormat": "p99"
         }
       ],
@@ -224,7 +224,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(process_cpu_seconds_total{instance=~\".*:8100|.*:8101\"}[1m]))",
+          "expr": "sum by (instance) (rate(process_cpu_seconds_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[1m]))",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -240,7 +240,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "process_resident_memory_bytes{instance=~\".*:8100|.*:8101\"}",
+          "expr": "process_resident_memory_bytes{namespace=\"carlog\",app=~\"backend|auth-service\"}",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -256,7 +256,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(python_gc_collections_total{instance=~\".*:8100|.*:8101\"}[5m]))",
+          "expr": "sum by (instance) (rate(python_gc_collections_total{namespace=\"carlog\",app=~\"backend|auth-service\"}[5m]))",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -278,10 +278,10 @@
       "gridPos": { "x": 0, "y": 23, "w": 8, "h": 7 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "sum(increase(carlog_cars_created_total[5m]))", "legendFormat": "cars" },
+        { "refId": "A", "expr": "sum(increase(carlog_cars_created_total{namespace=\"carlog\",app=\"backend\"}[5m]))", "legendFormat": "cars" },
         {
           "refId": "B",
-          "expr": "sum by (kind) (increase(carlog_records_created_total[5m]))",
+          "expr": "sum by (kind) (increase(carlog_records_created_total{namespace=\"carlog\",app=\"backend\"}[5m]))",
           "legendFormat": "records {{kind}}"
         }
       ],
@@ -297,7 +297,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (reason) (increase(carlog_rejected_total[5m]))",
+          "expr": "sum by (reason) (increase(carlog_rejected_total{namespace=\"carlog\",app=\"backend\"}[5m]))",
           "legendFormat": "{{reason}}"
         }
       ],
@@ -313,12 +313,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (result) (increase(carlog_auth_logins_total[5m]))",
+          "expr": "sum by (result) (increase(carlog_auth_logins_total{namespace=\"carlog\",app=\"auth-service\"}[5m]))",
           "legendFormat": "login {{result}}"
         },
         {
           "refId": "B",
-          "expr": "sum(increase(carlog_auth_registrations_total[5m]))",
+          "expr": "sum(increase(carlog_auth_registrations_total{namespace=\"carlog\",app=\"auth-service\"}[5m]))",
           "legendFormat": "registrations"
         }
       ],
@@ -342,7 +342,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(increase(http_requests_total{handler=~\".*get_method\",status!~\"5..|5xx\"}[10m])) / clamp_min(sum(increase(http_requests_total{handler=~\".*get_method\"}[10m])), 1)) >= bool 0.95) * on() ((max(avg_over_time(carlog_probe_duration_seconds{probe=\"get_method\"}[1m]))) <= bool 1.5) * on() ((avg_over_time((min(min_over_time(pg_up[1m])) * min(min_over_time(carlog_probe_success{probe=\"get_method\"}[1m])))[10m:1m])) >= bool 0.80)"
+          "expr": "((1 - ((sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\",status=~\"5..|5xx\"}[10m])) or vector(0)) / clamp_min(sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\"}[10m])), 1))) >= bool 0.95) * ((avg(avg_over_time(carlog_probe_duration_seconds{namespace=\"carlog\",app=\"prober\",probe=\"get_method\"}[1m])) or vector(999)) <= bool 1.5) * (avg_over_time(((min(min_over_time(pg_up{namespace=\"carlog\",app=\"db\"}[1m])) or vector(0)) * (min(min_over_time(carlog_probe_success{namespace=\"carlog\",app=\"prober\"}[1m])) or vector(0)))[10m:1m]) >= bool 0.80)"
         }
       ],
       "fieldConfig": {
@@ -374,7 +374,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(http_requests_total{handler=~\".*get_method\",status!~\"5..|5xx\"}[10m])) / clamp_min(sum(increase(http_requests_total{handler=~\".*get_method\"}[10m])), 1)"
+          "expr": "1 - ((sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\",status=~\"5..|5xx\"}[10m])) or vector(0)) / clamp_min(sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\"}[10m])), 1))"
         }
       ],
       "fieldConfig": {
@@ -404,7 +404,7 @@
       "gridPos": { "x": 12, "y": 31, "w": 6, "h": 5 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "avg_over_time(carlog_probe_duration_seconds{probe=\"get_method\"}[1m])" }
+        { "refId": "A", "expr": "avg(avg_over_time(carlog_probe_duration_seconds{namespace=\"carlog\",app=\"prober\",probe=\"get_method\"}[1m]))" }
       ],
       "fieldConfig": {
         "defaults": {
@@ -435,7 +435,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "avg_over_time((min(min_over_time(pg_up[1m])) * min(min_over_time(carlog_probe_success{probe=\"get_method\"}[1m])))[10m:1m])"
+          "expr": "avg_over_time(((min(min_over_time(pg_up{namespace=\"carlog\",app=\"db\"}[1m])) or vector(0)) * (min(min_over_time(carlog_probe_success{namespace=\"carlog\",app=\"prober\"}[1m])) or vector(0)))[10m:1m])"
         }
       ],
       "fieldConfig": {
@@ -467,22 +467,22 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(increase(http_requests_total{handler=~\".*get_method\",status!~\"5..|5xx\"}[10m])) / clamp_min(sum(increase(http_requests_total{handler=~\".*get_method\"}[10m])), 1)) >= bool 0.95) * on() ((max(avg_over_time(carlog_probe_duration_seconds{probe=\"get_method\"}[1m]))) <= bool 1.5) * on() ((avg_over_time((min(min_over_time(pg_up[1m])) * min(min_over_time(carlog_probe_success{probe=\"get_method\"}[1m])))[10m:1m])) >= bool 0.80)",
+          "expr": "((1 - ((sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\",status=~\"5..|5xx\"}[10m])) or vector(0)) / clamp_min(sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\"}[10m])), 1))) >= bool 0.95) * ((avg(avg_over_time(carlog_probe_duration_seconds{namespace=\"carlog\",app=\"prober\",probe=\"get_method\"}[1m])) or vector(999)) <= bool 1.5) * (avg_over_time(((min(min_over_time(pg_up{namespace=\"carlog\",app=\"db\"}[1m])) or vector(0)) * (min(min_over_time(carlog_probe_success{namespace=\"carlog\",app=\"prober\"}[1m])) or vector(0)))[10m:1m]) >= bool 0.80)",
           "legendFormat": "overall"
         },
         {
           "refId": "B",
-          "expr": "(sum(increase(http_requests_total{handler=~\".*get_method\",status!~\"5..|5xx\"}[10m])) / clamp_min(sum(increase(http_requests_total{handler=~\".*get_method\"}[10m])), 1)) >= bool 0.95",
+          "expr": "(1 - ((sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\",status=~\"5..|5xx\"}[10m])) or vector(0)) / clamp_min(sum(increase(http_requests_total{namespace=\"carlog\",app=\"backend\",handler=~\".*get_method\"}[10m])), 1))) >= bool 0.95",
           "legendFormat": "sli1"
         },
         {
           "refId": "C",
-          "expr": "(avg_over_time(carlog_probe_duration_seconds{probe=\"get_method\"}[1m]) <= bool 1.5)",
+          "expr": "(avg(avg_over_time(carlog_probe_duration_seconds{namespace=\"carlog\",app=\"prober\",probe=\"get_method\"}[1m])) or vector(999)) <= bool 1.5",
           "legendFormat": "sli2"
         },
         {
           "refId": "D",
-          "expr": "(avg_over_time((min(min_over_time(pg_up[1m])) * min(min_over_time(carlog_probe_success{probe=\"get_method\"}[1m])))[10m:1m]) >= bool 0.80)",
+          "expr": "avg_over_time(((min(min_over_time(pg_up{namespace=\"carlog\",app=\"db\"}[1m])) or vector(0)) * (min(min_over_time(carlog_probe_success{namespace=\"carlog\",app=\"prober\"}[1m])) or vector(0)))[10m:1m]) >= bool 0.80",
           "legendFormat": "sli3"
         }
       ],
@@ -496,7 +496,7 @@
       "gridPos": { "x": 12, "y": 36, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
       "targets": [
-        { "refId": "A", "expr": "carlog_probe_duration_seconds", "legendFormat": "{{probe}}" }
+        { "refId": "A", "expr": "carlog_probe_duration_seconds{namespace=\"carlog\",app=\"prober\"}", "legendFormat": "{{probe}}" }
       ],
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
