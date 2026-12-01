@@ -42,10 +42,25 @@ groups:
           description: "Процесс {{ $labels.instance }} использует больше 200 MiB памяти"
 
       - alert: CarLogCpuHigh
-        expr: rate(process_cpu_seconds_total[5m]) > 0.8
+        expr: |
+          (
+            sum by (namespace, pod, container) (
+              rate(container_cpu_usage_seconds_total{namespace="carlog", container!="", container!="POD"}[5m])
+            )
+            /
+            (
+              sum by (namespace, pod, container) (
+                container_spec_cpu_quota{namespace="carlog", container!="", container!="POD"} > 0
+              )
+              /
+              sum by (namespace, pod, container) (
+                container_spec_cpu_period{namespace="carlog", container!="", container!="POD"} > 0
+              )
+            )
+          ) > 0.8
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Python-процесс CarLog загрузил CPU"
-          description: "Процесс {{ $labels.instance }} использует более 80% одного CPU"
+          summary: "Контейнер CarLog приближается к лимиту CPU"
+          description: "Контейнер {{ $labels.container }} в поде {{ $labels.pod }} использует более 80% выделенного CPU-лимита (риск троттлинга)"
